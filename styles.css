@@ -1,0 +1,175 @@
+/* Matt Richards, IS 201 Section 005, Final Project */
+/* styles.css: styles for my resume page (index.html) */
+/* Colors: BYU navy (#002e5d) and white */
+
+/* Whole page: font, text size, navy text on a white background */
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    color: #002e5d;
+    background-color: #ffffff;
+    margin: 0;
+}
+
+/* Every list item: slightly smaller and italic */
+li {
+    font-size: 14px;
+    font-style: italic;
+    margin-bottom: 3px;
+}
+
+/* Links: navy with no underline until hover */
+a {
+    color: #002e5d;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+/* Underline a link when the mouse is over it */
+a:hover {
+    text-decoration: underline;
+}
+
+/* Big name at the top of the resume */
+h1 {
+    margin: 0;
+    font-size: 30px;
+}
+
+/* Section headings with a thin navy line under them */
+h2 {
+    font-size: 18px;
+    border-bottom: 1px solid #002e5d;
+    padding-bottom: 3px;
+    margin-top: 25px;
+}
+
+/* Custom classes */
+
+/* Line under my name */
+.tagline {
+    margin-top: 2px;
+    color: #5b7fa6; /* lighter navy */
+}
+
+/* Bold any text */
+.bold { font-weight: bold; }
+
+/* Line up both edges of a paragraph */
+.justify { text-align: justify; }
+
+/* One job or school line, with the date pushed to the right */
+.entry { margin-bottom: 4px; }
+.date {
+    float: right;
+    font-style: italic;
+}
+
+/* Skills list headings stay bold, not italic */
+.listheading {
+    font-weight: bold;
+    font-style: normal;
+}
+
+/* Bullets under each Skills heading: normal weight and italic like the other bullets */
+.listheading ul li {
+    font-weight: normal;
+    font-style: italic;
+}
+
+/* Five-section page layout (same idea as my layout.html) */
+
+/* Shared styles for all five sections */
+.common {
+    position: absolute; /* places each box at an exact spot on the page */
+    box-sizing: border-box; /* padding stays inside each box's width */
+}
+
+/* Top bar: 5px from the top, left and right, 100px tall */
+.header {
+    top: 5px;
+    left: 5px;
+    right: 5px;
+    height: 100px;
+    padding: 5px;
+    border-bottom: 2px solid #002e5d; /* navy divider line */
+}
+
+/* Moves the top nav links to the right side of the header */
+.subheader {
+    float: right;
+    margin-top: 35px;
+}
+
+/* Left menu: starts below the header, 110px wide */
+.leftmenu {
+    top: 115px;
+    left: 5px;
+    width: 110px;
+    padding-top: 10px;
+    line-height: 2; /* spreads out the jump links */
+}
+
+/* Main body: fills the middle between the two menus */
+.mainbody {
+    top: 115px;
+    left: 125px;
+    right: 185px;
+    padding: 10px 20px 60px 20px; /* extra space at the bottom for the footer */
+    border-left: 1px solid #002e5d; /* navy divider line */
+    border-right: 1px solid #002e5d;
+}
+
+/* Right menu: contact info, 170px wide */
+.rightmenu {
+    top: 115px;
+    right: 5px;
+    width: 170px;
+    padding: 10px 5px;
+    font-size: 13px;
+}
+
+/* Footer: small bar fixed to the bottom of the window */
+.footer {
+    position: fixed; /* stays at the bottom while scrolling */
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 30px;
+    padding-top: 8px;
+    font-size: 11px;
+    text-align: center;
+    color: #ffffff;
+    background-color: #002e5d; /* navy bar */
+}
+
+/* Phones and small screens: stack the boxes in one column */
+@media (max-width: 800px) {
+    .common {
+        position: static; /* turn off exact positioning */
+    }
+    .header {
+        height: auto;
+        overflow: hidden;
+    }
+    .subheader {
+        float: none;
+        display: block;
+        margin-top: 8px;
+    }
+    .leftmenu {
+        padding: 10px;
+    }
+    .mainbody {
+        border: none;
+        padding: 10px 15px;
+    }
+    .rightmenu {
+        width: auto;
+        padding: 10px 15px 50px 15px;
+    }
+    .date {
+        float: none;
+        display: block;
+    }
+}

@@ -1,0 +1,220 @@
+/* Matt Richards, IS 201 Section 005, Final Project */
+/* scratch.css: styles for my from-scratch GOAT Debate page */
+/* Colors: BYU navy (#002e5d) and white */
+
+/* Whole page: font, navy text, light gray-blue background */
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    color: #002e5d;
+    background-color: #f3f6fa;
+    margin: 0;
+}
+
+/* Section headings with a thin navy line under them */
+h2 {
+    font-size: 20px;
+    border-bottom: 1px solid #002e5d;
+    padding-bottom: 4px;
+}
+
+/* Every list item: slightly smaller and italic */
+li {
+    font-size: 14px;
+    font-style: italic;
+    margin-top: 4px;
+}
+
+/* Numbered list headings stay bold, not italic */
+ol > li {
+    font-weight: bold;
+    font-style: normal;
+    margin-top: 10px;
+}
+
+/* Bullets inside the numbered list go back to normal weight */
+ol ul li {
+    font-weight: normal;
+    font-style: italic;
+}
+
+/* Links: navy with no underline until hover */
+a {
+    color: #002e5d;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+/* Underline a link when the mouse is over it */
+a:hover {
+    text-decoration: underline;
+}
+
+/* Header block at the top: white with a navy line under it */
+.header {
+    background-color: #ffffff;
+    text-align: center;
+    padding: 20px;
+    border-bottom: 2px solid #002e5d;
+}
+
+/* Page title */
+.header h1 {
+    margin: 0;
+    font-size: 34px;
+}
+
+/* Line under the title */
+.subtitle {
+    font-size: 17px;
+    font-style: italic;
+    color: #5b7fa6; /* lighter navy */
+    margin: 6px 0 12px 0;
+}
+
+/* Main content blocks: white boxes centered on the page */
+.content {
+    background-color: #ffffff;
+    width: 80%;
+    max-width: 900px;
+    margin: 20px auto;
+    padding: 10px 25px 20px 25px;
+    border: 1px solid #002e5d;
+    line-height: 1.5;
+}
+
+/* Two player boxes side by side */
+.player-row {
+    width: 80%;
+    max-width: 952px;
+    margin: 20px auto;
+    overflow: hidden; /* keeps the floated boxes inside this row */
+}
+
+/* Each player box takes up just under half the row */
+.player {
+    background-color: #ffffff;
+    width: 44%;
+    padding: 5px 20px 10px 20px;
+    border: 1px solid #002e5d;
+}
+
+/* Jordan on the left */
+.mj {
+    float: left;
+    border-top: 6px solid #002e5d;
+}
+
+/* LeBron on the right, in a lighter navy */
+.lebron {
+    float: right;
+    border-top: 6px solid #5b7fa6;
+}
+
+/* Stats table */
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+/* Table header row: navy with white text */
+th {
+    background-color: #002e5d;
+    color: #ffffff;
+    padding: 8px;
+    text-align: left;
+}
+
+/* Table cells with a thin line between rows */
+td {
+    padding: 8px;
+    border-bottom: 1px solid #cfd8e1;
+}
+
+/* Small gray note under the table */
+.note {
+    font-size: 13px;
+    color: #666666;
+    font-style: italic;
+}
+
+/* Video and Tableau blocks */
+.video {
+    text-align: center;
+}
+
+.video iframe {
+    max-width: 100%;
+}
+
+/* Keeps the Tableau graph inside its box */
+.tableau {
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.tableau tableau-viz {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+}
+
+/* Verdict block: thick navy line on the left */
+.verdict {
+    border-left: 6px solid #002e5d;
+}
+
+/* Photo of Michael Jordan next to the verdict, with a credit line under it */
+.verdict-photo {
+    float: right;
+    width: 180px;
+    margin: 10px 0 10px 20px;
+    text-align: center;
+}
+
+.verdict-photo img {
+    width: 100%;
+    border: 1px solid #002e5d;
+}
+
+/* Small gray photo credit */
+.credit {
+    font-size: 11px;
+    color: #666666;
+    margin: 4px 0 0 0;
+}
+
+.credit a {
+    color: #666666;
+    font-weight: normal;
+}
+
+/* Footer: navy bar with white text */
+.footer {
+    background-color: #002e5d;
+    color: #ffffff;
+    text-align: center;
+    font-size: 12px;
+    padding: 12px;
+    margin-top: 30px;
+}
+
+.footer a {
+    color: #ffffff;
+}
+
+/* Phones and small screens: stack the player boxes */
+@media (max-width: 700px) {
+    .content, .player-row {
+        width: auto;
+        margin: 15px 10px;
+    }
+    .verdict-photo {
+        width: 140px;
+    }
+    .mj, .lebron {
+        float: none;
+        width: auto;
+        margin-bottom: 15px;
+    }
+}

@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spidey Game</title>
+    <!-- Matt Richards, IS 201 Section 005, Final Project: AI web app -->
+    <style>
+        /* Whole page: Arial, navy text on white, same as the rest of my site */
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 15px;
+            color: #002e5d;
+            background-color: #f3f6fa;
+            margin: 0;
+        }
+
+        /* Links: navy with no underline until hover */
+        a {
+            color: #002e5d;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        /* Header: white with a navy line under it */
+        .header {
+            background-color: #ffffff;
+            padding: 15px 20px;
+            border-bottom: 2px solid #002e5d;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 8px 0 0 0;
+            font-size: 30px;
+        }
+
+        /* Line under the title */
+        .subtitle {
+            font-style: italic;
+            color: #5b7fa6;
+            margin: 4px 0 0 0;
+        }
+
+        /* White box that holds the game */
+        .content {
+            background-color: #ffffff;
+            width: 90%;
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 15px 20px;
+            border: 1px solid #002e5d;
+        }
+
+        /* The game box is wider than the other boxes */
+        .gamebox {
+            max-width: 1200px;
+        }
+
+        /* The game canvas scales down to fit small screens */
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            border: 1px solid #002e5d;
+            touch-action: none; /* stops the page from scrolling while playing on a phone */
+            cursor: pointer;
+        }
+
+        /* Row of buttons under the game (for phones, where there is no keyboard) */
+        .buttons {
+            text-align: center;
+            margin-top: 12px;
+        }
+
+        .gamebutton {
+            margin: 0 4px;
+            padding: 10px 22px;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 16px;
+            font-weight: bold;
+            color: #ffffff;
+            background-color: #002e5d;
+            border: none;
+            cursor: pointer;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .gamebutton:hover {
+            background-color: #5b7fa6;
+        }
+
+        /* How-to-play list */
+        li {
+            font-size: 14px;
+            font-style: italic;
+            margin-top: 4px;
+        }
+
+        /* Footer: navy bar with white text */
+        .footer {
+            background-color: #002e5d;
+            color: #ffffff;
+            text-align: center;
+            font-size: 12px;
+            padding: 12px;
+            margin-top: 30px;
+        }
+
+        .footer a {
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <a href="scratch.html">Back to The GOAT Debate</a>
+        <h1>Spidey Game</h1>
+    </div>
+
+    <div class="content gamebox">
+        <canvas id="game" width="1200" height="640"></canvas>
+        <div class="buttons">
+            <button type="button" class="gamebutton" id="leftButton">Left</button>
+            <button type="button" class="gamebutton" id="jumpButton">Jump</button>
+            <button type="button" class="gamebutton" id="rightButton">Right</button>
+            <button type="button" class="gamebutton" id="flipButton">Flip</button>
+        </div>
+    </div>
+
+    <div class="content">
+        <h2>How to Play</h2>
+        <ul>
+            <li>Run with the Left and Right arrow keys (or A and D). Jump with the spacebar, the Up arrow, or W.</li>
+            <li>Run into a building and keep pushing toward it (Left/Right or A/D) to climb the wall. Push away to let go, or press Down (or S) to climb down.</li>
+            <li>In the air, press and hold the spacebar to shoot a web. (The first Space on the ground is a jump; every Space after that is a web until you land.) You can also hold the mouse button or your finger on the game to shoot a web any time. The web goes up and ahead of you. The faster you're moving, the farther ahead it reaches. Standing still, it goes straight up and you hang. Let go at the right moment to fly.</li>
+            <li>While hanging on a web, press Up (or W) to slide up it and Down (or S) to slide down. Press Left or Right to swing back and forth.</li>
+            <li>Press C (or the Flip button) while flying through the air to do a flip for 15 bonus points. You can't shoot a web until the flip finishes.</li>
+            <li>Grab stars for 25 bonus points each.</li>
+            <li>Jump or swing over the gaps in the street, and dodge the drones. Falling into a gap or hitting a drone ends the run.</li>
+            <li>On a phone, use the Left, Jump, Right, and Flip buttons, and hold your finger on the game to swing.</li>
+        </ul>
+    </div>
+
+    <div class="footer">
+        Created by Matt Richards | <a href="index.html">Home</a> | <a href="scratch.html">The GOAT Debate</a>
+    </div>
+
+    <script>
+        // ----- Setup -----
+        const canvas = document.getElementById("game");
+        const ctx = canvas.getContext("2d");
+        const W = canvas.width;
+        const H = canvas.height;
+        const GROUND = H - 40;      // y position of the street surface
+
+        const GAME_SPEED = 1.3;     // 1 = normal, higher = everything moves faster
+        const GRAVITY = 1200;       // pixels per second squared
+        const RUN_SPEED = 280;      // top running speed
+        const RUN_ACCEL = 1800;     // how fast he speeds up and slows down on the ground
+        const AIR_ACCEL = 900;      // how much you can steer in the air
+        const JUMP_SPEED = 560;
+        const CLIMB_SPEED = 190;
+        const MAX_SPEED = 900;
+        const MAX_ROPE = 520;       // longest web the hero can shoot
+        const HALF_W = 8;           // hero's hit box: 16 wide, 40 tall
+        const HALF_H = 20;
+        const STAR_POINTS = 25;
+        const FLIP_POINTS = 15;
+        const FLIP_TIME = 0.45;     // seconds for one full flip
+        const START_X = 120;
+
+        const NAVY = "#002e5d";
+        const LIGHT = "#d6e0eb";
+
+        // Best score is saved in the browser. Wrapped in try/catch in case storage is blocked.
+        let best = 0;
+        try {
+            best = parseInt(localStorage.getItem("webSwingBest"), 10) || 0;
+        } catch (e) {
+            best = 0;
+        }
+
+        function saveBest() {
+            try {
+                localStorage.setItem("webSwingBest", String(best));
+            } catch (e) {
+                // storage not available, keep best score for this visit only
+            }
+        }
+
+        // ----- Game state -----
+        let state = "start";        // "start", "playing", or "over"
+        let hero, solids, stars, drones, popups, rope, camX, maxX;
+        let starCount, flipCount, flipAngle, gameTime, crashReason, overTime;
+        let terrainX, lastSkyX, lastWasGap, holding = false;
+        let facing = 1, onGround = false, wallDir = 0, climbing = false, jumpBuffer = 0;
+        const keys = { left: false, right: false, up: false, down: false };
+
+        function resetGame() {
+            hero = { x: START_X, y: GROUND - HALF_H, vx: 0, vy: 0 };
+            solids = [];            // street pieces and buildings he can stand on
+            stars = [];
+            drones = [];
+            popups = [];
+            rope = null;            // where the web is stuck, or null when not swinging
+            camX = 0;
+            maxX = START_X;
+            starCount = 0;
+            flipCount = 0;
+            flipAngle = null;       // null when not flipping
+            gameTime = 0;
+            crashReason = "";
+            terrainX = 0;
+            lastSkyX = 330;
+            lastWasGap = true;      // so the level never starts with a gap
+            facing = 1;
+            onGround = true;
+            wallDir = 0;
+            climbing = false;
+            jumpBuffer = 0;
+
+            // Safe stretch of street at the start
+            solids.push({ x: -200, y: GROUND, w: 800, h: 200, type: "street" });
+            terrainX = 600;
+            buildLevel();
+        }
+
+        // ----- Level building -----
+
+        // Same "random" number every time for the same input, so drawings don't flicker
+        function seeded(n) {
+            const s = Math.sin(n * 127.1) * 43758.5453;
+            return s - Math.floor(s);
+        }
+
+        function insideBuilding(x, y, pad) {
+            for (const s of solids) {
+                if (s.type === "building" && x > s.x - pad && x < s.x + s.w + pad && y > s.y - pad) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Street pieces, buildings, and gaps, built ahead of the camera
+        function buildTerrain() {
+            while (terrainX < camX + W + 900) {
+                const gapChance = Math.min(0.25 + terrainX / 30000, 0.5);
+                if (!lastWasGap && terrainX > 900 && Math.random() < gapChance) {
+                    // A gap in the street: small ones can be jumped, wide ones need a swing
+                    const gapWidth = 110 + Math.random() * Math.min(60 + terrainX / 100, 220);
+                    terrainX += gapWidth;
+                    lastWasGap = true;
+                    continue;
+                }
+
+                const len = 260 + Math.random() * 340;
+                solids.push({ x: terrainX, y: GROUND, w: len, h: 200, type: "street" });
+
+                let bLeft = null, bRight = null;
+                if (Math.random() < 0.75) {
+                    // A building somewhere on this piece of street
+                    const bw = 100 + Math.random() * Math.min(len - 140, 200);
+                    const bh = 70 + Math.random() * 260;
+                    const bx = terrainX + 50 + Math.random() * (len - bw - 90);
+                    solids.push({ x: bx, y: GROUND - bh, w: bw, h: bh, type: "building", seed: Math.random() * 1000 });
+                    bLeft = bx;
+                    bRight = bx + bw;
+                    if (Math.random() < 0.6) {
+                        stars.push({ x: bx + bw / 2, y: GROUND - bh - 30, taken: false });
+                    }
+                }
+
+                // Low drones hovering over the street, after the first 250 m
+                if (terrainX > 2500 && Math.random() < Math.min(0.2 + terrainX / 60000, 0.45)) {
+                    const dx = terrainX + 40 + Math.random() * (len - 80);
+                    const clearOfBuilding = bLeft === null || dx < bLeft - 50 || dx > bRight + 50;
+                    if (clearOfBuilding) {
+                        drones.push({ x: dx, baseY: GROUND - 34, amp: 8, phase: Math.random() * Math.PI * 2 });
+                    }
+                }
+
+                terrainX += len;
+                lastWasGap = false;
+            }
+        }
+
+        // Stars and flying drones in the sky, spaced out ahead of the camera
+        function addSkyItems() {
+            while (lastSkyX < camX + W + 400) {
+                const gap = 380 * (0.85 + Math.random() * 0.3);
+                const midX = lastSkyX + gap / 2;
+                const droneHigh = Math.random() < 0.5;
+
+                // Flying drones start after 250 m and show up more often the farther you go
+                const droneChance = hero.x < 2500 ? 0 : Math.min(0.2 + hero.x / 50000, 0.5);
+                if (Math.random() < droneChance) {
+                    const dx = midX + (Math.random() * 60 - 30);
+                    const dy = droneHigh ? GROUND - 440 + Math.random() * 40 : GROUND - 320 + Math.random() * 60;
+                    if (!insideBuilding(dx, dy, 40)) {
+                        drones.push({ x: dx, baseY: dy, amp: 15, phase: Math.random() * Math.PI * 2 });
+                    }
+                }
+
+                // Stars go in the opposite band from the drone
+                if (Math.random() < 0.5) {
+                    const sy = droneHigh ? GROUND - 310 + Math.random() * 50 : GROUND - 430 + Math.random() * 40;
+                    if (!insideBuilding(midX, sy, 25)) {
+                        stars.push({ x: midX, y: sy, taken: false });
+                    }
+                }
+                lastSkyX += gap;
+            }
+        }
+
+        function buildLevel() {
+            buildTerrain();
+            addSkyItems();
+            // Forget things far behind the camera
+            solids = solids.filter(s => s.x + s.w > camX - 300);
+            stars = stars.filter(s => s.x > camX - 100);
+            drones = drones.filter(d => d.x > camX - 100);
+        }
+
+        // Drones bob slowly up and down
+        function droneY(d) {
+            return d.baseY + Math.sin(gameTime * 2 + d.phase) * d.amp;
+        }
+
+        // ----- Web -----
+
+        // The web always shoots up and ahead of the hero, at the same spot relative to him.
+        // The faster he moves, the farther ahead it lands, for a longer swing.
+        // Standing still (or moving slowly) it goes straight up, so he just hangs.
+        function findAnchor() {
+            const speed = Math.abs(hero.vx);
+            const dirX = speed > 60 ? Math.sign(hero.vx) : 0;
+            const ahead = dirX === 0 ? 0 : 90 + Math.min(speed, 700) * 0.35;
+            const ax = hero.x + dirX * ahead;
+            const ay = Math.max(20, Math.min(hero.y - 230, GROUND - 400));
+            const len = Math.hypot(ax - hero.x, ay - hero.y);
+            if (len < 40) return null;      // too close to the top of the screen
+            return { x: ax, y: ay, len: Math.min(len, MAX_ROPE) };
+        }
+
+        function score() {
+            return Math.floor((maxX - START_X) / 10) + starCount * STAR_POINTS + flipCount * FLIP_POINTS;
+        }
+
+        // ----- Collisions -----
+
+        // Push the hero out of any street piece or building he overlaps
+        function solveCollisions() {
+            for (const s of solids) {
+                const left = hero.x - HALF_W, right = hero.x + HALF_W;
+                const top = hero.y - HALF_H, bottom = hero.y + HALF_H;
+                if (right <= s.x || left >= s.x + s.w || bottom <= s.y || top >= s.y + s.h) continue;
+
+                const overlapX = Math.min(right - s.x, s.x + s.w - left);
+                const overlapY = Math.min(bottom - s.y, s.y + s.h - top);
+                if (overlapY < overlapX) {
+                    if (hero.y < s.y + s.h / 2) {
+                        hero.y = s.y - HALF_H;          // landed on top
+                        if (hero.vy > 0) hero.vy = 0;
+                    } else {
+                        hero.y = s.y + s.h + HALF_H;    // bumped his head
+                        if (hero.vy < 0) hero.vy = 0;
+                    }
+                } else {
+                    if (hero.x < s.x + s.w / 2) {
+                        hero.x = s.x - HALF_W;          // hit a wall on his right
+                    } else {
+                        hero.x = s.x + s.w + HALF_W;    // hit a wall on his left
+                    }
+                    hero.vx = 0;
+                }
+            }
+        }
+
+        // Is he standing on something, and is there a building wall right next to him?
+        function checkSurroundings() {
+            const left = hero.x - HALF_W, right = hero.x + HALF_W;
+            const top = hero.y - HALF_H, bottom = hero.y + HALF_H;
+            onGround = false;
+            wallDir = 0;
+            for (const s of solids) {
+                if (right > s.x && left < s.x + s.w && Math.abs(bottom - s.y) < 1.5) onGround = true;
+                if (s.type === "building" && bottom > s.y + 6 && top < s.y + s.h) {
+                    if (Math.abs(right - s.x) < 1.5) wallDir = 1;
+                    if (Math.abs(left - (s.x + s.w)) < 1.5) wallDir = -1;
+                }
+            }
+        }
+
+        // ----- Physics, run in small fixed steps so movement stays smooth -----
+        function step(dt) {
+            gameTime += dt;
+            const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+            if (dir !== 0) facing = dir;
+
+            // Climb when touching a wall and pushing toward it (this lets go of the web)
+            climbing = flipAngle === null && wallDir !== 0 && dir === wallDir;
+            if (climbing) rope = null;
+
+            // Web: shoot it while holding (not mid-flip or mid-climb)
+            if (holding && !rope && flipAngle === null && !climbing) rope = findAnchor();
+            if (!holding) rope = null;
+
+            // Jump (pressed a moment ago, and standing on something)
+            if (jumpBuffer > 0) jumpBuffer -= dt;
+            if (jumpBuffer > 0 && onGround && !climbing) {
+                hero.vy = -JUMP_SPEED;
+                jumpBuffer = 0;
+                onGround = false;
+            }
+
+            if (climbing) {
+                hero.vy = keys.down ? CLIMB_SPEED : -CLIMB_SPEED;
+                hero.vx = 0;
+            } else {
+                hero.vy += GRAVITY * dt;
+
+                if (rope) {
+                    // A little steering while swinging
+                    hero.vx += dir * 350 * dt;
+                } else if (onGround) {
+                    // Running: speed up toward the arrow direction, or slow to a stop
+                    const target = dir * RUN_SPEED;
+                    if (hero.vx < target) hero.vx = Math.min(hero.vx + RUN_ACCEL * dt, target);
+                    if (hero.vx > target) hero.vx = Math.max(hero.vx - RUN_ACCEL * dt, target);
+                } else {
+                    // In the air: steer, but keep any extra speed from a swing
+                    if (dir > 0 && hero.vx < RUN_SPEED) hero.vx = Math.min(hero.vx + AIR_ACCEL * dt, RUN_SPEED);
+                    if (dir < 0 && hero.vx > -RUN_SPEED) hero.vx = Math.max(hero.vx - AIR_ACCEL * dt, -RUN_SPEED);
+                }
+            }
+            hero.vx = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, hero.vx));
+
+            hero.x += hero.vx * dt;
+            hero.y += hero.vy * dt;
+
+            // The web works like a pendulum: the hero cannot get farther than the rope length
+            if (rope) {
+                // Up slides up the web, Down slides back down
+                if (keys.up) rope.len = Math.max(50, rope.len - 220 * dt);
+                if (keys.down) rope.len = Math.min(MAX_ROPE, rope.len + 220 * dt);
+
+                // Reel the web in until the bottom of the swing clears the street
+                const safeLen = GROUND - 70 - rope.y;
+                if (rope.len > safeLen) rope.len = Math.max(safeLen, rope.len - 500 * dt);
+                const dx = hero.x - rope.x;
+                const dy = hero.y - rope.y;
+                const d = Math.hypot(dx, dy);
+                if (d > rope.len) {
+                    const nx = dx / d;
+                    const ny = dy / d;
+                    hero.x = rope.x + nx * rope.len;
+                    hero.y = rope.y + ny * rope.len;
+                    const outward = hero.vx * nx + hero.vy * ny;
+                    if (outward > 0) {
+                        hero.vx -= outward * nx;
+                        hero.vy -= outward * ny;
+                    }
+                }
+            }
+
+            // Top of the screen acts like a ceiling
+            if (hero.y - HALF_H < 0) {
+                hero.y = HALF_H;
+                if (hero.vy < 0) hero.vy = 0;
+            }
+
+            // Like a classic side-scroller, he can't walk back off the left edge of the screen
+            if (hero.x - HALF_W < camX) {
+                hero.x = camX + HALF_W;
+                if (hero.vx < 0) hero.vx = 0;
+            }
+
+            solveCollisions();
+            checkSurroundings();
+
+            // Flip: spin all the way around, then award the points
+            if (flipAngle !== null) {
+                flipAngle += (Math.PI * 2 / FLIP_TIME) * dt;
+                if (flipAngle >= Math.PI * 2) {
+                    flipAngle = null;
+                    flipCount++;
+                    popups.push({ x: hero.x, y: hero.y - 30, t: 0, text: "Flip! +" + FLIP_POINTS });
+                } else if (onGround) {
+                    flipAngle = null;           // landed before finishing: no points
+                }
+            }
+
+            // Collect stars
+            for (const s of stars) {
+                if (!s.taken && Math.hypot(s.x - hero.x, s.y - hero.y) < 24) {
+                    s.taken = true;
+                    starCount++;
+                    popups.push({ x: s.x, y: s.y - 15, t: 0, text: "+" + STAR_POINTS });
+                }
+            }
+
+            // Popups float up and disappear after a moment
+            for (const pop of popups) pop.t += dt;
+            popups = popups.filter(pop => pop.t < 0.9);
+
+            // Hitting a drone ends the run
+            for (const d of drones) {
+                if (Math.abs(hero.x - d.x) < 22 && Math.abs(hero.y - droneY(d)) < 22) {
+                    crashReason = "You hit a drone!";
+                    endGame();
+                    return;
+                }
+            }
+
+            // Falling into a gap ends the run
+            if (hero.y - HALF_H > H) {
+                crashReason = "You fell into a gap!";
+                endGame();
+                return;
+            }
+
+            maxX = Math.max(maxX, hero.x);
+            camX = Math.max(camX, hero.x - W * 0.35);   // the camera only moves forward
+            buildLevel();
+        }
+
+        function endGame() {
+            state = "over";
+            rope = null;
+            overTime = performance.now();
+            if (score() > best) {
+                best = score();
+                saveBest();
+            }
+        }
+
+        // ----- Drawing -----
+
+        // One layer of background building silhouettes; farther layers scroll slower
+        function drawSkyline(parallax, width, minH, maxH, color) {
+            const offset = camX * parallax;
+            const first = Math.floor(offset / width);
+            ctx.fillStyle = color;
+            for (let i = first; i < first + W / width + 2; i++) {
+                const h = minH + seeded(i + parallax * 1000) * (maxH - minH);
+                ctx.fillRect(i * width - offset, GROUND - h, width - 6, h);
+            }
+        }
+
+        // Street pieces and the buildings he can climb
+        function drawSolids() {
+            // Gaps show as dark holes
+            ctx.fillStyle = "#000810";
+            ctx.fillRect(0, GROUND, W, H - GROUND);
+
+            for (const s of solids) {
+                const x = s.x - camX;
+                if (x > W || x + s.w < 0) continue;
+                if (s.type === "street") {
+                    ctx.fillStyle = "#12304f";
+                    ctx.fillRect(x, s.y, s.w, H - s.y);
+                    ctx.fillStyle = LIGHT;
+                    ctx.fillRect(x, s.y, s.w, 2);
+                } else {
+                    ctx.fillStyle = "#1d3d61";
+                    ctx.fillRect(x, s.y, s.w, s.h);
+                    // windows
+                    ctx.fillStyle = "rgba(214, 224, 235, 0.22)";
+                    for (let wy = s.y + 14; wy < GROUND - 16; wy += 24) {
+                        for (let wx = 12; wx < s.w - 16; wx += 20) {
+                            if (seeded(s.seed + wx * 0.7 + wy * 1.3) > 0.5) {
+                                ctx.fillRect(x + wx, wy, 8, 11);
+                            }
+                        }
+                    }
+                    // roof edge
+                    ctx.fillStyle = LIGHT;
+                    ctx.fillRect(x, s.y, s.w, 3);
+                }
+            }
+        }
+
+        function drawStar(x, y, r) {
+            ctx.beginPath();
+            for (let i = 0; i < 10; i++) {
+                const angle = -Math.PI / 2 + i * Math.PI / 5;
+                const radius = i % 2 === 0 ? r : r * 0.45;
+                ctx.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+            }
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // A small hovering drone: gray body, two rotors, one steady red light
+        function drawDrone(x, y) {
+            ctx.strokeStyle = LIGHT;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x - 18, y - 4);
+            ctx.lineTo(x + 18, y - 4);
+            ctx.moveTo(x - 24, y - 9);
+            ctx.lineTo(x - 12, y - 9);
+            ctx.moveTo(x + 12, y - 9);
+            ctx.lineTo(x + 24, y - 9);
+            ctx.stroke();
+            ctx.fillStyle = "#9fb3c8";
+            ctx.fillRect(x - 12, y - 4, 24, 11);
+            ctx.fillStyle = "#c8102e";
+            ctx.fillRect(x - 2, y + 1, 4, 3);
+        }
+
+        // Where the hero's front hand is, in screen space
+        function heroHand(x, y) {
+            if (rope) {
+                const dx = (rope.x - camX) - x;
+                const dy = rope.y - (y - 3);
+                const d = Math.hypot(dx, dy) || 1;
+                return { x: x + dx / d * 15, y: y - 3 + dy / d * 15 }; // always 15px long
+            }
+            if (climbing) return { x: x + 9, y: y - 15 };   // reaching up the wall
+            return { x: x + 12, y: y - 7 };
+        }
+
+        // The hero: red and blue suit. Drawn facing right; mirrored when facing left.
+        function drawHero(x, y) {
+            const RED = "#c8102e";
+            const BLUE = "#1f4fa3";
+            const hand = heroHand(x, y);
+            ctx.lineCap = "round";
+
+            // legs (blue), moving while he runs or climbs
+            let swing = 0;
+            if ((onGround && Math.abs(hero.vx) > 20) || climbing) swing = Math.sin(gameTime * 16) * 6;
+            ctx.strokeStyle = BLUE;
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(x, y + 8);
+            ctx.lineTo(x - 4 + swing, y + 20);
+            ctx.moveTo(x, y + 8);
+            ctx.lineTo(x + 4 - swing, y + 20);
+            ctx.stroke();
+
+            // body (red) with a blue belt
+            ctx.strokeStyle = RED;
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(x, y - 5);
+            ctx.lineTo(x, y + 9);
+            ctx.stroke();
+            ctx.fillStyle = BLUE;
+            ctx.fillRect(x - 4, y + 5, 8, 3);
+
+            // arms (red): front arm reaches for the web or wall, back arm hangs back
+            const back = climbing ? { x: x + 9, y: y - 4 + swing } : { x: x - 10, y: y + 5 };
+            ctx.strokeStyle = RED;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(x, y - 3);
+            ctx.lineTo(hand.x, hand.y);
+            ctx.moveTo(x, y - 1);
+            ctx.lineTo(back.x, back.y);
+            ctx.stroke();
+
+            // gloves (blue)
+            ctx.fillStyle = BLUE;
+            ctx.beginPath();
+            ctx.arc(hand.x, hand.y, 3, 0, Math.PI * 2);
+            ctx.arc(back.x, back.y, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // head: red mask with a blue visor stripe
+            ctx.fillStyle = RED;
+            ctx.beginPath();
+            ctx.arc(x, y - 13, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = BLUE;
+            ctx.fillRect(x - 1, y - 16, 8, 3);
+            ctx.lineCap = "butt";
+        }
+
+        function centerText(text, y, size, bold) {
+            ctx.fillStyle = "#ffffff";
+            ctx.font = (bold ? "bold " : "") + size + "px Arial, Helvetica, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(text, W / 2, y);
+        }
+
+        function draw() {
+            // Night sky gradient
+            const sky = ctx.createLinearGradient(0, 0, 0, H);
+            sky.addColorStop(0, "#001326");
+            sky.addColorStop(1, NAVY);
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, W, H);
+
+            // Two layers of far-away buildings
+            drawSkyline(0.25, 90, 140, 300, "#0a2340");
+            drawSkyline(0.5, 70, 90, 220, "#071b33");
+
+            if (state === "start") {
+                ctx.fillStyle = "rgba(0, 19, 38, 0.75)";
+                ctx.fillRect(0, 0, W, H);
+                centerText("SPIDEY GAME", 95, 44, true);
+
+                // Controls box
+                ctx.strokeStyle = LIGHT;
+                ctx.lineWidth = 1;
+                ctx.strokeRect(W / 2 - 360, 160, 720, 295);
+                centerText("CONTROLS", 192, 20, true);
+                centerText("Left / Right arrows or A / D:  run", 228, 17, false);
+                centerText("Space (on the ground), Up arrow, or W:  jump", 256, 17, false);
+                centerText("Push into a building with Left / Right or A / D:  climb the wall", 284, 17, false);
+                centerText("Down arrow or S on a wall:  climb down", 312, 17, false);
+                centerText("Space again in the air, or hold the mouse:  shoot a web and swing.  Let go to fly.", 340, 17, false);
+                centerText("Up / Down while hanging:  slide up or down the web", 368, 17, false);
+                centerText("C in the air:  flip for +15", 396, 17, false);
+                centerText("Stars +25.  Dodge drones.  Don't fall into the gaps.", 435, 17, false);
+
+                centerText("Click or press Space to Start", 515, 26, true);
+                centerText("Best: " + best, 550, 16, false);
+                return;
+            }
+
+            drawSolids();
+
+            // Stars
+            ctx.fillStyle = "#ffffff";
+            for (const s of stars) {
+                if (!s.taken) drawStar(s.x - camX, s.y, 10);
+            }
+
+            // Drones
+            for (const d of drones) {
+                drawDrone(d.x - camX, droneY(d));
+            }
+
+            // Web line
+            const hx = hero.x - camX;
+            if (rope) {
+                const hand = heroHand(hx, hero.y);
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(rope.x - camX, rope.y);
+                ctx.lineTo(hand.x, hand.y);
+                ctx.stroke();
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.arc(rope.x - camX, rope.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Hero: spinning during a flip, mirrored when facing left
+            if (flipAngle !== null) {
+                ctx.save();
+                ctx.translate(hx, hero.y);
+                ctx.scale(facing, 1);
+                ctx.rotate(flipAngle);
+                drawHero(0, 0);
+                ctx.restore();
+            } else if (!rope && facing < 0) {
+                ctx.save();
+                ctx.translate(hx, hero.y);
+                ctx.scale(-1, 1);
+                drawHero(0, 0);
+                ctx.restore();
+            } else {
+                drawHero(hx, hero.y);
+            }
+
+            // Bonus labels
+            ctx.font = "bold 16px Arial, Helvetica, sans-serif";
+            ctx.textAlign = "center";
+            for (const pop of popups) {
+                ctx.fillStyle = "rgba(255, 255, 255, " + (1 - pop.t / 0.9) + ")";
+                ctx.fillText(pop.text, pop.x - camX, pop.y - pop.t * 30);
+            }
+
+            // Score display
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 18px Arial, Helvetica, sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText("Score: " + score(), 15, 30);
+            ctx.font = "15px Arial, Helvetica, sans-serif";
+            ctx.fillText("Stars: " + starCount + "   Flips: " + flipCount, 15, 52);
+            ctx.textAlign = "right";
+            ctx.font = "bold 18px Arial, Helvetica, sans-serif";
+            ctx.fillText("Best: " + best, W - 15, 30);
+
+            if (state === "over") {
+                ctx.fillStyle = "rgba(0, 19, 38, 0.7)";
+                ctx.fillRect(0, 0, W, H);
+                centerText("GAME OVER", 210, 44, true);
+                centerText(crashReason, 250, 20, false);
+                centerText("Score: " + score(), 295, 24, false);
+                centerText("Stars: " + starCount + "   Flips: " + flipCount, 330, 18, false);
+                centerText("Best: " + best, 365, 18, false);
+                centerText("Click or press Space to Play Again", 430, 24, true);
+            }
+        }
+
+        // ----- Main loop -----
+        let lastTime = performance.now();
+        function loop(now) {
+            let elapsed = Math.min((now - lastTime) / 1000, 0.05) * GAME_SPEED; // cap so a background tab doesn't jump
+            lastTime = now;
+            if (state === "playing") {
+                const STEP = 1 / 120;
+                while (elapsed > 0 && state === "playing") {
+                    const dt = Math.min(STEP, elapsed);
+                    step(dt);
+                    elapsed -= dt;
+                }
+            }
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        // ----- Controls -----
+
+        // Start or restart the game; returns true if the game is now running
+        function startIfNeeded() {
+            if (state === "start") {
+                resetGame();
+                state = "playing";
+                return false;
+            }
+            if (state === "over") {
+                // short pause so a held button doesn't restart by accident
+                if (performance.now() - overTime < 600) return false;
+                resetGame();
+                state = "playing";
+                return false;
+            }
+            return true;
+        }
+
+        function press() {
+            if (startIfNeeded()) holding = true;
+        }
+
+        function release() {
+            holding = false;
+        }
+
+        // Flip only while flying (not swinging, climbing, or standing)
+        function startFlip() {
+            if (state === "playing" && !rope && !onGround && !climbing && flipAngle === null) flipAngle = 0;
+        }
+
+        function jump() {
+            jumpBuffer = 0.12;      // remembered for a split second, so an early press still counts
+        }
+
+        // Mouse and touch on the game: web
+        canvas.addEventListener("mousedown", press);
+        window.addEventListener("mouseup", release);
+        canvas.addEventListener("touchstart", function (e) {
+            e.preventDefault();
+            press();
+        }, { passive: false });
+        canvas.addEventListener("touchend", function (e) {
+            if (e.touches.length === 0) release();
+        });
+
+        // Keyboard
+        const keyMap = {
+            ArrowLeft: "left", KeyA: "left",
+            ArrowRight: "right", KeyD: "right",
+            ArrowUp: "up", KeyW: "up",
+            ArrowDown: "down", KeyS: "down"
+        };
+
+        window.addEventListener("keydown", function (e) {
+            if (e.code === "Space") {
+                e.preventDefault(); // stop the page from scrolling
+                if (e.repeat) return;
+                // Space: jump when standing, web when in the air
+                if (state === "playing" && onGround && !climbing) {
+                    jump();
+                } else {
+                    press();
+                }
+                return;
+            }
+            if (e.code === "KeyC" && !e.repeat) startFlip();
+            const k = keyMap[e.code];
+            if (k) {
+                e.preventDefault(); // arrow keys would scroll the page
+                keys[k] = true;
+                if (k === "up" && !e.repeat && state === "playing") jump();
+            }
+        });
+
+        window.addEventListener("keyup", function (e) {
+            if (e.code === "Space") release();
+            const k = keyMap[e.code];
+            if (k) keys[k] = false;
+        });
+
+        // Clear held keys if the window loses focus, so he doesn't keep running
+        window.addEventListener("blur", function () {
+            keys.left = keys.right = keys.up = keys.down = false;
+            holding = false;
+        });
+
+        // On-screen buttons for phones
+        function holdButton(id, onDown, onUp) {
+            const b = document.getElementById(id);
+            b.addEventListener("touchstart", function (e) { e.preventDefault(); onDown(); }, { passive: false });
+            b.addEventListener("touchend", function (e) { e.preventDefault(); onUp(); }, { passive: false });
+            b.addEventListener("mousedown", onDown);
+            b.addEventListener("mouseup", onUp);
+            b.addEventListener("mouseleave", onUp);
+        }
+
+        holdButton("leftButton", () => { keys.left = true; }, () => { keys.left = false; });
+        holdButton("rightButton", () => { keys.right = true; }, () => { keys.right = false; });
+        holdButton("jumpButton", () => { if (state === "playing") jump(); }, () => {});
+        holdButton("flipButton", startFlip, () => {});
+
+        resetGame();
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>
