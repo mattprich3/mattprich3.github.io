@@ -162,6 +162,7 @@ td {
 /* Verdict block: thick navy line on the left */
 .verdict {
     border-left: 6px solid #002e5d;
+    overflow: hidden;
 }
 
 /* Photo of Michael Jordan next to the verdict, with a credit line under it */
